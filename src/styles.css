@@ -14,13 +14,13 @@
   color-scheme: dark;
   --bg: var(--ink); --text: var(--white); --soft: var(--grey-2); --label: var(--danube);
   --line: var(--grey-4); --control: var(--grey-3); --focus: var(--danube); --title-line: var(--grey-4);
-  --surface-strip: var(--grey-4); --field: var(--ink);
+  --field: var(--ink);
 }
 [data-theme="light"] {
   color-scheme: light;
   --bg: var(--white); --text: var(--ink); --soft: var(--grey-4); --label: var(--grey-4);
   --line: var(--grey-2); --control: var(--grey-3); --focus: var(--lagoon); --title-line: var(--ink);
-  --surface-strip: var(--ink); --field: var(--white);
+  --field: var(--white);
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -46,7 +46,8 @@ header {
   background: var(--bg); color: var(--text); border-bottom: 1px solid var(--line);
 }
 .logo { display: block; }
-.logo-white { width: 52px; height: 52px; margin-left: -8px; }
+/* 367 x 400 px original. */
+.logo-white { width: 27.525px; height: 30px; }
 /* 40 x 44 px original: shown small so that it stays sharp. */
 .logo-black { width: 27.27px; height: 30px; }
 [data-theme="dark"] .logo-black, [data-theme="light"] .logo-white { display: none; }
@@ -127,7 +128,6 @@ select option { background: var(--bg); color: var(--text); }
 .heroes { display: grid; gap: 6px 16px; }
 .heroes-2x2 { grid-template-columns: 1fr 1fr; }
 .heroes-2 { grid-template-columns: 1fr 1fr; }
-.heroes-4 { grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 6px 10px; }
 .heroes-landing { grid-template-columns: auto auto auto; justify-content: space-between; }
 .hero { min-width: 0; }
 .hero-value { display: flex; align-items: baseline; gap: 6px; font-weight: 700; line-height: 1; white-space: nowrap; font-size: var(--big); }
@@ -140,7 +140,6 @@ select option { background: var(--bg); color: var(--text); }
 .tested { display: inline-block; margin-top: 3px; padding: 0 6px; background: var(--lagoon); color: var(--white); font-size: 10px; font-weight: 600; line-height: 15px; letter-spacing: 0.08em; }
 .fade { animation: fade 160ms ease-out; }
 @keyframes fade { from { opacity: 0; } }
-.no-data { padding: 20px 0; font-size: 16px; font-weight: 600; }
 
 /* Three or more cautions: smaller numbers, so that everything still fits without scrolling. */
 .many ~ * { --big: 46px !important; }
@@ -157,20 +156,6 @@ select option { background: var(--bg); color: var(--text); }
 .problems ul { margin-top: 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .problems li { padding: 7px 12px; border-radius: 4px; background: var(--grandis); color: var(--ink); font-weight: 600; }
 
-/* Runway seen from above. Markers drop to their own line, so labels never meet. */
-.runway { position: relative; height: 84px; margin-top: 6px; }
-.strip { position: relative; display: flex; align-items: center; height: 28px; background: var(--surface-strip); color: var(--white); }
-.threshold { width: 12px; height: 20px; margin: 0 8px 0 4px; background: repeating-linear-gradient(to bottom, var(--white) 0 2px, transparent 2px 4.5px); }
-.strip-name { font-size: 13px; font-weight: 700; }
-.centreline { flex: 1; height: 2px; margin: 0 8px; background: repeating-linear-gradient(to right, var(--white) 0 14px, transparent 14px 26px); }
-.overrun { position: absolute; top: 0; height: 28px; background: var(--grandis); }
-.stop { position: absolute; top: 0; width: 2px; margin-left: -2px; background: var(--control); }
-.lane-0 { height: 46px; } .lane-1 { height: 65px; } .lane-2 { height: 84px; }
-.stop-label { position: absolute; right: 100%; bottom: 0; padding: 0 8px; color: var(--soft); font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; }
-.stop.chosen { width: 5px; margin-left: -5px; background: var(--danube); z-index: 1; }
-.stop.chosen .stop-label { background: var(--lagoon); color: var(--white); font-weight: 700; }
-.stop.past { background: var(--grandis); }
-.stop.past .stop-label { background: var(--grandis); color: var(--ink); }
 .gate { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 13px; }
 .gate strong:last-child { margin-left: auto; }
 
@@ -213,9 +198,6 @@ input[type="range"] { display: block; width: 100%; height: 24px; accent-color: v
 .overrides td { padding: 3px 0 3px 12px; vertical-align: top; }
 .overrides thead th:not(:first-child) { padding-left: 12px; }
 .cell-error { margin-top: 3px; padding: 3px 8px; border-radius: 4px; background: var(--grandis); color: var(--ink); font-size: 12px; font-weight: 600; }
-.runway-names { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 10px; }
-.runway-names .field { align-self: start; }
-.airport-name { align-self: start; padding-top: 22px; font-weight: 600; }
 
 /* Mini window */
 .mini { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }

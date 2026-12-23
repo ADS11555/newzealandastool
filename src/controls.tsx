@@ -21,9 +21,9 @@ export function Segmented<T extends string>({ label, options, value, onChange, d
   );
 }
 
-export function TextField({ label, value, onChange, unit, placeholder, numeric = true, invalid, maxLength = 7 }: {
+export function TextField({ label, value, onChange, unit, placeholder, invalid }: {
   label: string; value: string; onChange: (v: string) => void; unit?: string; placeholder?: string;
-  numeric?: boolean; invalid?: boolean; maxLength?: number;
+  invalid?: boolean;
 }) {
   const id = useId();
   return (
@@ -31,8 +31,8 @@ export function TextField({ label, value, onChange, unit, placeholder, numeric =
       <label className="label" htmlFor={id}>{label}</label>
       <div className={`box${invalid ? " invalid" : ""}`}>
         <input
-          id={id} type="text" inputMode={numeric ? "decimal" : "text"} value={value} placeholder={placeholder}
-          autoComplete="off" spellCheck={false} maxLength={maxLength} aria-invalid={invalid || undefined}
+          id={id} type="text" inputMode="decimal" value={value} placeholder={placeholder}
+          autoComplete="off" spellCheck={false} maxLength={7} aria-invalid={invalid || undefined}
           onChange={(e) => onChange(e.target.value)} onFocus={(e) => e.target.select()}
         />
         {unit && <span className="box-unit">{unit}</span>}

@@ -33,8 +33,8 @@
     "targets": ["nsis", "app", "dmg", "appimage", "deb"],
     "publisher": "New Zealand AS",
     "category": "Utility",
-    "shortDescription": "Take-off and landing calculator for New Zealand AS",
-    "longDescription": "Take-off and landing calculator for pilots of New Zealand AS, a virtual airline in Airport Simulator on Roblox. Not affiliated with Air New Zealand.",
+    "shortDescription": "Take-off and landing calculator for Air New Zealand AS",
+    "longDescription": "Take-off and landing calculator for pilots of Air New Zealand AS, a virtual airline in Airport Simulator on Roblox. Not affiliated with Air New Zealand.",
     "icon": ["icons/32x32.png", "icons/64x64.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
     "windows": { "nsis": { "installMode": "currentUser" } },
     "macOS": { "minimumSystemVersion": "12.0", "signingIdentity": "-" }

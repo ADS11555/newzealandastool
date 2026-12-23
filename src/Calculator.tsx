@@ -1,8 +1,8 @@
 import {
-  AIRCRAFT, AIRPORTS, calculateLanding, calculateTakeoff, findAirport, parseNumber, runwayName,
-  type AircraftId, type AirportId, type Blocked, type LandingResult, type RunwayNames, type TakeoffResult,
+  AIRCRAFT, AIRPORTS, calculateLanding, calculateTakeoff, findAirport, parseNumber,
+  type AircraftId, type AirportId, type Blocked, type LandingResult, type TakeoffResult,
 } from "./calc";
-import { cleanFlightNumber, landingSummary, takeoffSummary } from "./calc/discord";
+import { landingSummary, takeoffSummary } from "./calc/discord";
 import { Segmented, Select, TextField } from "./controls";
 import { Card, Cautions, LandingView, Problems, TakeoffView } from "./results";
 import { changeAircraft, changeAirport, forTab, type CalcTab, type Inputs, type Settings, type TabInputs } from "./state";
@@ -19,12 +19,12 @@ export function compute(tab: CalcTab, inputs: Inputs, settings: Settings): Compu
 }
 
 /** null when there is no result to copy. */
-export function summary(c: Computed, inputs: Inputs, names: RunwayNames): string | null {
+export function summary(c: Computed, inputs: Inputs): string | null {
   const input = forTab(inputs, c.tab);
   if (!c.r.ok) return null;
   return c.tab === "takeoff"
-    ? takeoffSummary(input, c.r as TakeoffResult, inputs.flight, names)
-    : landingSummary(input, c.r as LandingResult, inputs.flight, names);
+    ? takeoffSummary(input, c.r as TakeoffResult)
+    : landingSummary(input, c.r as LandingResult);
 }
 
 export function Calculator({ tab, inputs, setInputs, settings }: {
@@ -33,7 +33,6 @@ export function Calculator({ tab, inputs, setInputs, settings }: {
   const t = inputs[tab];
   const airport = findAirport(t.airport);
   const ac = AIRCRAFT[inputs.aircraft];
-  const names = settings.runwayNames;
   const set = (p: Partial<Inputs>) => setInputs((i) => ({ ...i, ...p }));
   const setTab = (p: Partial<TabInputs>) => setInputs((i) => ({ ...i, [tab]: { ...i[tab], ...p } }));
   const c = compute(tab, inputs, settings);
@@ -68,7 +67,7 @@ export function Calculator({ tab, inputs, setInputs, settings }: {
             <div className="wide">
               <Segmented
                 label="Runway" value={t.runway} disabled={airport ? undefined : "Choose an airport first"}
-                options={airport?.runways.map((r) => ({ value: r.id, label: runwayName(names, airport.id, r.id) })) ?? []}
+                options={airport?.runways.map((r) => ({ value: r.id, label: r.id })) ?? []}
                 onChange={(runway) => setTab({ runway })}
               />
             </div>
@@ -91,10 +90,6 @@ export function Calculator({ tab, inputs, setInputs, settings }: {
                 options={[{ value: "ils", label: "ILS" }, { value: "visual", label: "Visual" }]}
               />
             )}
-            <TextField
-              label="Flight number" placeholder="Optional" numeric={false} maxLength={10} value={inputs.flight}
-              onChange={(v) => set({ flight: cleanFlightNumber(v) })}
-            />
             {tab === "landing" && inputs.aircraft === "ATR72" && (
               <Segmented
                 label="Flap problem" value={inputs.flapProblem ? "yes" : "no"} onChange={(v) => set({ flapProblem: v === "yes" })}
@@ -107,8 +102,8 @@ export function Calculator({ tab, inputs, setInputs, settings }: {
       <div className="results" aria-live="polite">
         {c.r.ok ? (
           <>
-            <Cautions items={c.r.cautions} names={names} airport={c.r.airport.id} onSwitch={(runway) => setTab({ runway })} />
-            {c.tab === "takeoff" ? <TakeoffView r={c.r as TakeoffResult} /> : <LandingView r={c.r as LandingResult} names={names} />}
+            <Cautions items={c.r.cautions} onSwitch={(runway) => setTab({ runway })} />
+            {c.tab === "takeoff" ? <TakeoffView r={c.r as TakeoffResult} /> : <LandingView r={c.r as LandingResult} />}
           </>
         ) : (
           <Card title={tab === "takeoff" ? "Take-off" : "Landing"} className="grow"><Problems blocked={c.r} /></Card>

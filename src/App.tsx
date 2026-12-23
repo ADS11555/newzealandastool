@@ -60,7 +60,7 @@ export function App({ initial, lost }: { initial: Settings; lost: boolean }) {
     }
   };
   const copy = async () => {
-    const text = summary(compute(calcTab, inputs, settings), inputs, settings.runwayNames);
+    const text = summary(compute(calcTab, inputs, settings), inputs);
     if (text === null) return say("Nothing copied: there is no result yet.");
     try {
       await copyText(text);
@@ -97,9 +97,9 @@ export function App({ initial, lost }: { initial: Settings; lost: boolean }) {
   return (
     <div className="app">
       <header>
-        <img className="logo logo-white" src={logoWhite} alt="New Zealand AS logo" />
-        <img className="logo logo-black" src={logoBlack} alt="New Zealand AS logo" />
-        <h1><span className="wordmark">New Zealand</span> <em>AS*</em> <span className="product">ASTools</span></h1>
+        <img className="logo logo-white" src={logoWhite} alt="Air New Zealand AS logo" />
+        <img className="logo logo-black" src={logoBlack} alt="Air New Zealand AS logo" />
+        <h1><span className="wordmark">Air New Zealand</span> <em>AS*</em> <span className="product">ASTools</span></h1>
         <svg className="stripes" viewBox="0 0 220 60" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
           <polygon className="stripe-thick" points="96,60 156,0 184,0 124,60" />
           <polygon className="stripe-thin" points="138,60 198,0 206,0 146,60" />

@@ -1,4 +1,10 @@
-Take-off and landing calculator for pilots of New Zealand AS.
+Take-off and landing calculator for pilots of Air New Zealand AS.
+
+**New in 1.1.0**
+- There is always an autobrake setting.
+- Stopping distance, flight number, runway names and "About the numbers" are gone.
+- New header name and logo.
+- Installs over 1.0.0 and keeps your settings.
 
 | System | File |
 | --- | --- |

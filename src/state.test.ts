@@ -20,14 +20,14 @@ describe("inputs", () => {
 
 describe("saved settings", () => {
   it("round-trip", () => {
-    const s = { ...DEFAULT_SETTINGS, theme: "light" as const, opacity: 70, overrides: { A320: { v1: 120 }, ATR72: {} }, runwayNames: { "SPC-18": "18L" } };
+    const s = { ...DEFAULT_SETTINGS, theme: "light" as const, opacity: 70, overrides: { A320: { v1: 120 }, ATR72: {} } };
     expect(readSettings(JSON.stringify(s))).toEqual({ settings: s, lost: false });
   });
   it("survive a broken file and report lost numbers", () => {
     expect(readSettings("{oops")).toEqual({ settings: DEFAULT_SETTINGS, lost: true });
     expect(readSettings(null).lost).toBe(false);
-    const r = readSettings(JSON.stringify({ theme: "light", opacity: 5, runwayNames: { "SPC-18": "36" }, overrides: { A320: { v1: 1 }, ATR72: {} } }));
+    const r = readSettings(JSON.stringify({ theme: "light", opacity: 5, runwayNames: { "SPC-18": "18L" }, overrides: { A320: { v1: 1 }, ATR72: {} } }));
     expect(r.lost).toBe(true);
-    expect(r.settings).toMatchObject({ theme: "light", opacity: 90, runwayNames: {}, overrides: { A320: {}, ATR72: {} } });
+    expect(r.settings).toMatchObject({ theme: "light", opacity: 90, overrides: { A320: {}, ATR72: {} } });
   });
 });

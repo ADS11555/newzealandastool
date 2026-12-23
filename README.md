@@ -1,6 +1,6 @@
 # ASTools
 
-Take-off and landing calculator for pilots of New Zealand AS, a virtual airline in Airport Simulator on Roblox.
+Take-off and landing calculator for pilots of Air New Zealand AS, a virtual airline in Airport Simulator on Roblox.
 It works offline and is separate from Roblox: it never reads, changes or controls the game.
 
 \* Not Affiliated with Air New Zealand | Virtual Airline in Airport Simulator on Roblox
@@ -14,7 +14,7 @@ It works offline and is separate from Roblox: it never reads, changes or control
 | Linux, 64-bit | `.AppImage` or `.deb`, when listed in the release |
 
 The installers are not signed with a paid certificate, so Windows and macOS show a warning the first time.
-Only continue if the file came from the New Zealand AS release page.
+Only continue if the file came from the Air New Zealand AS release page.
 
 **Windows.** A blue box says "Windows protected your PC". Click **More info**, then **Run anyway**. The publisher is
 shown as unknown. On Windows 10, if Microsoft WebView2 is missing, the installer downloads it once from Microsoft.

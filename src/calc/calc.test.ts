@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateLanding, calculateTakeoff, describeWind, exportFile, headwindComponent, importFile, interpolate,
-  parseNumber, runwayNameError, AIRCRAFT, AIRPORTS, A320_DISTANCE, type LandingInputs, type LandingResult,
+  parseNumber, AIRCRAFT, AIRPORTS, A320_DISTANCE, type LandingInputs, type LandingResult,
   type Overrides, type TakeoffResult,
 } from "./index";
-import { cleanFlightNumber, landingSummary, takeoffSummary } from "./discord";
+import { landingSummary, takeoffSummary } from "./discord";
 
 const base: LandingInputs = {
   aircraft: "A320", airport: "SPC", runway: "18", weight: "50", temperature: "27",
@@ -35,7 +35,7 @@ describe("required checks", () => {
     const r = land({ airport, runway, temperature });
     expect(r.vapp.value).toBe(121);
     expect(r.flaps.value).toBe("FULL");
-    expect(r.autobrakeText).toBe(brake);
+    expect(r.autobrake.value).toBe(brake);
     expect(Math.abs(r.distance!.needed - metres)).toBeLessThanOrEqual(2);
   });
   it("A320 take-off 60 t", () => {
@@ -44,9 +44,9 @@ describe("required checks", () => {
   });
   it("ATR 72 landing 17 t", () => {
     const r = land({ aircraft: "ATR72", weight: "17" });
-    expect([r.vapp.value, r.flaps.value, r.autobrakeText]).toEqual([96, "30", "BRAKE BY HAND"]);
+    expect([r.vapp.value, r.flaps.value, r.autobrake.value]).toEqual([96, "30", "LOW"]);
     expect(r.distance).toBeNull();
-    expect(r.noDistanceReason).toBe("No distance data for the ATR 72 yet.");
+    expect(r.notes.join()).toContain("no autobrake");
   });
   it("ATR 72 landing 17 t with a flap problem", () => {
     const r = land({ aircraft: "ATR72", weight: "17", flapProblem: true });
@@ -109,11 +109,11 @@ describe("distance", () => {
   });
   it("moves from MEDIUM to MAX with a caution, then to DO NOT LAND", () => {
     const max = land({ windDirection: "3", windSpeed: "9", weight: "50" });
-    expect(max.autobrakeText).toBe("MAX");
+    expect(max.autobrake.value).toBe("MAX");
     expect(texts(max)).toContain("Only MAX autobrake fits");
     const none = land({ windDirection: "3", windSpeed: "15", weight: "60" });
     expect(none.doNotLand).toBe(true);
-    expect(none.autobrake).toBeNull();
+    expect(none.autobrake.value).toBe("MAX");
     expect(none.distance!.spare).toBeLessThan(0);
     expect(texts(none)).toContain("DO NOT LAND ON THIS RUNWAY");
   });
@@ -200,7 +200,8 @@ describe("game-tested numbers", () => {
   it("has no distance for other flaps", () => {
     const r = land({}, { A320: { landingFlaps: "3" }, ATR72: {} });
     expect(r.distance).toBeNull();
-    expect(r.autobrakeText).toBe("NO DATA");
+    expect(r.autobrake.value).toBe("MAX");
+    expect(texts(r)).toContain("No stopping data for flaps 3");
   });
   it("ignores normal landing replacements in a flap problem", () => {
     const r = land({ aircraft: "ATR72", weight: "17", flapProblem: true }, { A320: {}, ATR72: { vapp: 90, landingFlaps: "30" } });
@@ -232,23 +233,16 @@ describe("import and export", () => {
   });
 });
 
-describe("Discord text and names", () => {
+describe("Discord text", () => {
   it("has every take-off result", () => {
-    const text = takeoffSummary(base, takeoff({}), "nz 12*3", {});
-    for (const s of ["NEW ZEALAND AS | TAKE-OFF", "Flight: NZ 123", "A320", "La Palma (SPC / GCLA)", "Runway: 18", "50 t",
+    const text = takeoffSummary(base, takeoff({}));
+    for (const s of ["AIR NEW ZEALAND AS | TAKE-OFF", "A320", "La Palma (SPC / GCLA)", "Runway: 18", "50 t",
       "Flaps: **1**", "V1: **122 kt**", "VR: **122 kt**", "V2: **126 kt**", "2,110 m", "No headwind or tailwind"]) expect(text).toContain(s);
   });
-  it("has every landing result, renamed runways and cautions", () => {
-    const names = { "SPC-18": "18L" };
-    const text = landingSummary({ ...base, approach: "ils" }, land({ approach: "ils" }), "", names);
-    for (const s of ["Runway: 18L", "VAPP): **121 kt**", "Flaps: **FULL**", "Autobrake: **MEDIUM**", "needed: 1,6", "available: 2,058 m",
-      "spare: 45", "Stable by 1,000 ft", "CAUTION: No ILS"]) expect(text).toContain(s);
-    expect(text).not.toContain("Flight:");
-  });
-  it("cleans flight numbers and checks runway names", () => {
-    expect(cleanFlightNumber("@everyone**nz1")).toBe("EVERYONENZ");
-    expect(runwayNameError("18L", "36")).toBeNull();
-    expect(runwayNameError("36", "36")).toContain("same name");
-    expect(runwayNameError("", "36")).toContain("1 to 4");
+  it("has every landing result and cautions, but no stopping distance", () => {
+    const text = landingSummary({ ...base, approach: "ils" }, land({ approach: "ils" }));
+    for (const s of ["Runway: 18", "VAPP): **121 kt**", "Flaps: **FULL**", "Autobrake: **MEDIUM**", "Runway length: 2,058 m",
+      "Stable by 1,000 ft", "CAUTION: No ILS"]) expect(text).toContain(s);
+    expect(text).not.toMatch(/Flight:|spare|needed/);
   });
 });

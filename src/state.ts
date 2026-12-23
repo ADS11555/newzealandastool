@@ -1,6 +1,6 @@
 import {
-  AIRCRAFT, AIRPORTS, NO_OVERRIDES, findAirport, parseOverrides, runwayKey, runwayNameError,
-  type AircraftId, type AirportId, type Approach, type LandingInputs, type Overrides, type RunwayNames, type Surface,
+  AIRCRAFT, NO_OVERRIDES, findAirport, parseOverrides,
+  type AircraftId, type AirportId, type Approach, type LandingInputs, type Overrides, type Surface,
 } from "./calc";
 
 export type CalcTab = "takeoff" | "landing";
@@ -13,20 +13,18 @@ export interface Settings {
   opacity: number;
   tab: Tab;
   overrides: Overrides;
-  runwayNames: RunwayNames;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  theme: "dark", opacity: 90, tab: "takeoff", overrides: NO_OVERRIDES, runwayNames: {},
+  theme: "dark", opacity: 90, tab: "takeoff", overrides: NO_OVERRIDES,
 };
 
-/** Aircraft, wind, surface and flight number are shared. The rest belongs to one tab. */
+/** Aircraft, wind and surface are shared. The rest belongs to one tab. */
 export interface TabInputs { airport: AirportId | null; runway: string | null; weight: string; temperature: string }
 export interface Inputs {
   aircraft: AircraftId;
   windDirection: string;
   windSpeed: string;
   surface: Surface;
-  flight: string;
   approach: Approach;
   flapProblem: boolean;
   takeoff: TabInputs;
@@ -36,7 +34,7 @@ const emptyTab = (aircraft: AircraftId): TabInputs => ({
   airport: null, runway: null, weight: String(AIRCRAFT[aircraft].defaultWeight), temperature: "",
 });
 export const defaultInputs = (): Inputs => ({
-  aircraft: "A320", windDirection: "", windSpeed: "0", surface: "dry", flight: "", approach: "visual",
+  aircraft: "A320", windDirection: "", windSpeed: "0", surface: "dry", approach: "visual",
   flapProblem: false, takeoff: emptyTab("A320"), landing: emptyTab("A320"),
 });
 
@@ -72,19 +70,6 @@ export function readSettings(text: string | null): { settings: Settings; lost: b
   }
   if (!isObject(raw)) return { settings: DEFAULT_SETTINGS, lost: true };
   const parsed = parseOverrides(raw.overrides);
-  const runwayNames: RunwayNames = {};
-  if (isObject(raw.runwayNames)) {
-    for (const airport of AIRPORTS) {
-      const [a, b] = airport.runways;
-      const saved = raw.runwayNames;
-      const name = (id: string) => {
-        const v = saved[runwayKey(airport.id, id)];
-        return typeof v === "string" ? v : id;
-      };
-      if (runwayNameError(name(a.id), name(b.id)) || runwayNameError(name(b.id), name(a.id))) continue;
-      for (const r of [a, b]) if (name(r.id) !== r.id) runwayNames[runwayKey(airport.id, r.id)] = name(r.id);
-    }
-  }
   const opacity = raw.opacity;
   return {
     settings: {
@@ -92,7 +77,6 @@ export function readSettings(text: string | null): { settings: Settings; lost: b
       opacity: typeof opacity === "number" && opacity >= 60 && opacity <= 100 ? Math.round(opacity) : DEFAULT_SETTINGS.opacity,
       tab: raw.tab === "landing" || raw.tab === "settings" ? raw.tab : "takeoff",
       overrides: parsed.ok ? parsed.overrides : NO_OVERRIDES,
-      runwayNames,
     },
     lost: !parsed.ok,
   };

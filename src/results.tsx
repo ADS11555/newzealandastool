@@ -1,7 +1,5 @@
-import { Fragment, type ReactNode } from "react";
-import { metres } from "./calc/discord";
-import type { Blocked, Caution, LandingResult, RunwayNames, TakeoffResult, Value, Wind } from "./calc";
-import { runwayName } from "./calc";
+import type { ReactNode } from "react";
+import type { Blocked, Caution, LandingResult, TakeoffResult, Value, Wind } from "./calc";
 
 export function Hero({ label, value, unit, tested, small }: {
   label: string; value: string | number; unit?: string; tested?: boolean; small?: boolean;
@@ -21,8 +19,8 @@ export function Hero({ label, value, unit, tested, small }: {
   );
 }
 
-const heroOf = (label: string, v: Value<string | number>, unit?: string, small?: boolean) => (
-  <Hero label={label} value={v.value} unit={unit} tested={v.gameTested} small={small} />
+export const heroOf = (label: string, v: Value<string | number>, unit?: string) => (
+  <Hero label={label} value={v.value} unit={unit} tested={v.gameTested} />
 );
 
 export function Card({ title, children, className = "", aside }: {
@@ -36,8 +34,8 @@ export function Card({ title, children, className = "", aside }: {
   );
 }
 
-export function Cautions({ items, names, airport, onSwitch }: {
-  items: Caution[]; names: RunwayNames; airport: string; onSwitch?: (runway: string) => void;
+export function Cautions({ items, onSwitch }: {
+  items: Caution[]; onSwitch?: (runway: string) => void;
 }) {
   if (!items.length) return null;
   return (
@@ -47,7 +45,7 @@ export function Cautions({ items, names, airport, onSwitch }: {
           <span>{c.text}</span>
           {c.switchTo && onSwitch && (
             <button type="button" className="caution-button" onClick={() => onSwitch(c.switchTo!)}>
-              Switch to {names[`${airport}-${c.switchTo}`] ?? c.switchTo}
+              Switch to {c.switchTo}
             </button>
           )}
         </div>
@@ -86,67 +84,27 @@ export function TakeoffView({ r }: { r: TakeoffResult }) {
           <Hero label="Runway length" value={r.runwayLength.toLocaleString("en-US")} unit="m" small />
           {windHero(r.wind)}
         </div>
-        <p className="note">There is no take-off distance data. Temperature and surface do not change these numbers.</p>
       </Card>
     </>
   );
 }
 
-function RunwayDrawing({ r, name }: { r: LandingResult; name: string }) {
-  const d = r.distance!;
-  const scale = Math.max(r.runwayAvailable, ...d.stops.map((s) => s.distance)) * 1.004;
-  const pct = (m: number) => `${(100 * m) / scale}%`;
-  const stops = [...d.stops].sort((a, b) => a.distance - b.distance);
-  const description = stops
-    .map((s) => `${s.brake} ${s.fits ? "stops at" : "runs past the end, needing"} ${metres(s.distance)}`).join(", ");
-  return (
-    <div className="runway" role="img" aria-label={`Runway ${name}, ${metres(r.runwayAvailable)}. ${description}.`}>
-      <div className="strip" style={{ width: pct(r.runwayAvailable) }}>
-        <span className="threshold" /><span className="strip-name">{name}</span><span className="centreline" />
-      </div>
-      {stops.map((s, lane) => {
-        const chosen = !r.doNotLand && s.brake === d.chosen;
-        return (
-          <Fragment key={s.brake}>
-            {!s.fits && (
-              <div className="overrun" style={{ left: pct(r.runwayAvailable), width: pct(s.distance - r.runwayAvailable) }} />
-            )}
-            <div className={`stop lane-${lane}${chosen ? " chosen" : ""}${s.fits ? "" : " past"}`} style={{ left: pct(s.distance) }}>
-              <span className="stop-label">{s.brake} {metres(s.distance)}{s.fits ? "" : ", past the end"}</span>
-            </div>
-          </Fragment>
-        );
-      })}
-    </div>
-  );
-}
-
-export function LandingView({ r, names }: { r: LandingResult; names: RunwayNames }) {
-  const d = r.distance;
-  const name = runwayName(names, r.airport.id, r.runway.id);
+export function LandingView({ r }: { r: LandingResult }) {
   return (
     <>
       <Card title="Landing" className="grow">
         <div className="heroes heroes-landing">
           {heroOf("Landing speed (VAPP)", r.vapp, "kt")}
           {heroOf("Flaps", r.flaps)}
-          <div className="brake">
-            <Hero label="Autobrake" value={r.autobrakeText} tested={r.autobrake?.gameTested} />
-          </div>
+          <div className="brake">{heroOf("Autobrake", r.autobrake)}</div>
         </div>
         {r.notes.map((n) => <p key={n} className="note">{n}</p>)}
       </Card>
-      <Card title="Stopping distance">
-        <div className="heroes heroes-4">
-          <Hero label={r.doNotLand ? "Needed (MAX)" : "Distance needed"} value={d ? d.needed.toLocaleString("en-US") : "NO DATA"} unit={d ? "m" : undefined} small />
-          <Hero label="Runway available" value={r.runwayAvailable.toLocaleString("en-US")} unit="m" small />
-          <Hero
-            label={d && d.spare < 0 ? "Too short by" : "Distance spare"}
-            value={d ? Math.abs(d.spare).toLocaleString("en-US") : "NO DATA"} unit={d ? "m" : undefined} small
-          />
+      <Card title="Runway">
+        <div className="heroes heroes-2">
+          <Hero label="Runway length" value={r.runwayAvailable.toLocaleString("en-US")} unit="m" small />
           {windHero(r.wind)}
         </div>
-        {d ? <RunwayDrawing r={r} name={name} /> : <p className="no-data">{r.noDistanceReason}</p>}
         <div className="gate">
           <strong>Stable by {r.gate.feet.toLocaleString("en-US")} ft</strong>
           <span>({r.gate.approach === "ils" ? "ILS" : "visual"})</span>

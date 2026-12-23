@@ -1,7 +1,7 @@
 /** All ASTools calculations. No UI code belongs in this folder. */
 import {
   A320_DISTANCE, A320_LOWEST_SPEED, AIRCRAFT, AIRPORTS, ATR_FLAP_PROBLEM_FLAPS, ATR_VAPP_FLAPS_15,
-  ATR_VAPP_FLAPS_30, BRAKE_BY_HAND, BRAKES,
+  ATR_VAPP_FLAPS_30, BRAKES,
   type AircraftId, type Airport, type AirportId, type Approach, type Brake, type Runway, type Surface, type Table,
 } from "./data";
 import { NO_OVERRIDES, speedOrderError, type Overrides } from "./overrides";
@@ -25,8 +25,7 @@ export interface LandingInputs extends FlightInputs {
   flapProblem: boolean;
 }
 
-export type RunwayNames = Record<string, string>;
-export interface CalcOptions { overrides?: Overrides; runwayNames?: RunwayNames }
+export interface CalcOptions { overrides?: Overrides }
 
 export interface Value<T> { value: T; gameTested: boolean }
 export interface Caution { text: string; switchTo?: string; severe?: boolean }
@@ -58,13 +57,11 @@ export interface LandingResult {
   weight: number;
   vapp: Value<number>;
   flaps: Value<string>;
-  /** null means no setting is safe or there is no data: see `autobrakeText`. */
-  autobrake: Value<string> | null;
-  autobrakeText: string;
+  /** Always a setting, even on a runway that is too short. */
+  autobrake: Value<string>;
   runwayAvailable: number;
   /** null when there is no distance data. */
   distance: { needed: number; spare: number; chosen: Brake; stops: BrakeStop[] } | null;
-  noDistanceReason: string | null;
   doNotLand: boolean;
   gate: { feet: number; approach: Approach };
   wind: Wind;
@@ -111,16 +108,6 @@ export function describeWind(component: number): Wind {
 export const isaTemperature = (elevation: number) => 15 - 0.0019812 * elevation;
 
 export const findAirport = (id: AirportId | null) => AIRPORTS.find((a) => a.id === id) ?? null;
-export const runwayKey = (airport: AirportId, runway: string) => `${airport}-${runway}`;
-export const runwayName = (names: RunwayNames | undefined, airport: AirportId, runway: string) =>
-  names?.[runwayKey(airport, runway)] ?? runway;
-
-/** Returns an error in plain words, or null when the name can be used. */
-export function runwayNameError(name: string, otherName: string): string | null {
-  if (!/^[A-Z0-9]{1,4}$/.test(name)) return "Use 1 to 4 letters or numbers.";
-  if (name === otherName) return "Both runways cannot have the same name.";
-  return null;
-}
 
 export function a320Distance(p: {
   brake: Brake; surface: Surface; weight: number; vapp: number; lowestSpeed: number;
@@ -185,7 +172,7 @@ function check(input: FlightInputs): Checked | Blocked {
 
 const isBlocked = (c: Checked | Blocked): c is Blocked => "ok" in c;
 
-function windCautions(c: Checked, names: RunwayNames | undefined): Caution[] {
+function windCautions(c: Checked): Caution[] {
   const wind = describeWind(c.component);
   if (wind.kind !== "TAILWIND") return [];
   const other = c.airport.runways.find((r) => r.id !== c.runway.id)!;
@@ -193,7 +180,7 @@ function windCautions(c: Checked, names: RunwayNames | undefined): Caution[] {
     return [{ text: "Tailwind too strong. Use the other runway.", switchTo: other.id, severe: true }];
   }
   return [{
-    text: `Tailwind ${wind.knots} kt. Runway ${runwayName(names, c.airport.id, other.id)} is better: it has a headwind.`,
+    text: `Tailwind ${wind.knots} kt. Runway ${other.id} is better: it has a headwind.`,
     switchTo: other.id,
   }];
 }
@@ -211,7 +198,7 @@ export function calculateTakeoff(input: FlightInputs, options: CalcOptions = {})
   const v2 = pick(ceil(interpolate(ac.v2, c.weight)), o.v2);
   const flaps = pick(ac.takeoffFlaps, o.takeoffFlaps);
 
-  const cautions = windCautions(c, options.runwayNames);
+  const cautions = windCautions(c);
   const order = speedOrderError({ v1: v1.value, vr: vr.value, v2: v2.value }, ac.name);
   if (order) {
     cautions.push({ text: `${order}. Do not use these speeds. Fix the game-tested numbers in Settings.`, severe: true });
@@ -243,7 +230,7 @@ export function calculateLanding(input: LandingInputs, options: CalcOptions = {}
   const standardFlaps = flapProblem ? ATR_FLAP_PROBLEM_FLAPS : ac.landingFlaps;
   const flaps = pick(standardFlaps, o.landingFlaps);
 
-  const cautions = windCautions(c, options.runwayNames);
+  const cautions = windCautions(c);
   const notes: string[] = [];
   if (input.approach === "ils" && !c.runway.ils) {
     cautions.push({ text: "No ILS at the real airport. Use it only if the game offers one, or fly a visual approach." });
@@ -256,21 +243,17 @@ export function calculateLanding(input: LandingInputs, options: CalcOptions = {}
   }
 
   const available = c.runway.landingLength;
-  let autobrake: Value<string> | null;
-  let autobrakeText: string;
+  let autobrake: Value<string>;
   let distance: LandingResult["distance"] = null;
-  let noDistanceReason: string | null = null;
   let doNotLand = false;
 
   if (isAtr) {
-    autobrake = pick(BRAKE_BY_HAND, o.autobrake);
-    autobrakeText = autobrake.value;
-    noDistanceReason = "No distance data for the ATR 72 yet.";
-    if (!autobrake.gameTested) notes.push("If the game offers autobrake on the ATR 72, use the lowest setting.");
+    autobrake = pick("LOW", o.autobrake);
+    if (!autobrake.gameTested) notes.push("The real ATR 72 has no autobrake. If the game has none either, brake by hand.");
   } else if (flaps.value !== ac.landingFlaps) {
-    noDistanceReason = `No distance data for flaps ${flaps.value}. The table is for flaps ${ac.landingFlaps} only.`;
-    autobrake = o.autobrake === undefined ? null : pick("", o.autobrake);
-    autobrakeText = autobrake?.value ?? "NO DATA";
+    // The distance table is for flaps FULL only, so nothing shows that a softer setting is enough.
+    autobrake = pick("MAX", o.autobrake);
+    if (!autobrake.gameTested) cautions.push({ text: `No stopping data for flaps ${flaps.value}, so use MAX autobrake.` });
   } else {
     const stops: BrakeStop[] = BRAKES.map((brake) => {
       const distance = a320Distance({
@@ -297,23 +280,22 @@ export function calculateLanding(input: LandingInputs, options: CalcOptions = {}
     doNotLand = !stop("MAX").fits;
     if (doNotLand) {
       cautions.unshift({ text: "DO NOT LAND ON THIS RUNWAY", severe: true });
-      autobrake = null;
-      autobrakeText = "NONE FITS";
+      chosen = "MAX";
+      gameTested = false;
     } else {
       if (chosen === "MAX" && !gameTested) {
         cautions.push({ text: `Only MAX autobrake fits${refused ? `, not game-tested ${refused}` : ""}. Touch down at the start.` });
       } else if (refused) {
         cautions.push({ text: `Game-tested autobrake ${refused} does not fit here. Use ${chosen}.` });
       }
-      autobrake = { value: chosen, gameTested };
-      autobrakeText = chosen;
     }
+    autobrake = { value: chosen, gameTested };
     distance = { needed: stop(chosen).distance, spare: available - stop(chosen).distance, chosen, stops };
   }
 
   return {
-    ok: true, airport: c.airport, runway: c.runway, weight: c.weight, vapp, flaps, autobrake, autobrakeText,
-    runwayAvailable: available, distance, noDistanceReason, doNotLand,
+    ok: true, airport: c.airport, runway: c.runway, weight: c.weight, vapp, flaps, autobrake,
+    runwayAvailable: available, distance, doNotLand,
     gate: { feet: input.approach === "ils" ? 1000 : 500, approach: input.approach },
     wind: describeWind(c.component), notes, cautions,
   };

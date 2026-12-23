@@ -1,7 +1,7 @@
 [package]
 name = "astools"
-version = "1.0.0"
-description = "Take-off and landing calculator for New Zealand AS"
+version = "1.1.0"
+description = "Take-off and landing calculator for Air New Zealand AS"
 edition = "2021"
 rust-version = "1.85"
 

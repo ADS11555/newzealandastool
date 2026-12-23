@@ -1,14 +1,13 @@
 import { useId, useState } from "react";
 import {
-  AIRCRAFT, AIRPORTS, OVERRIDE_LABELS, SPEED_KEYS, SPEED_MAX, SPEED_MIN, exportFile, hasOverrides, importFile,
-  overrideOptions, runwayKey, runwayName, runwayNameError, speedOrderError, validSpeed,
-  type AircraftId, type Airport, type OverrideKey,
+  AIRCRAFT, OVERRIDE_LABELS, SPEED_KEYS, SPEED_MAX, SPEED_MIN, exportFile, hasOverrides, importFile,
+  overrideOptions, speedOrderError, validSpeed,
+  type AircraftId, type OverrideKey,
 } from "./calc";
 import { Segmented } from "./controls";
 import { exportFileDialog, importFileDialog, isMac } from "./platform";
 import { Card } from "./results";
 import type { Settings, Theme } from "./state";
-import { version } from "../package.json";
 
 type Change = (change: (s: Settings) => Settings) => void;
 
@@ -156,40 +155,6 @@ function GameTested({ settings, change }: { settings: Settings; change: Change }
   );
 }
 
-function RunwayNameField({ airport, id, settings, change }: { airport: Airport; id: string; settings: Settings; change: Change }) {
-  const saved = runwayName(settings.runwayNames, airport.id, id);
-  const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const inputId = useId();
-  const commit = () => {
-    if (draft === null) return;
-    const name = draft.trim() === "" ? id : draft.trim();
-    const other = airport.runways.find((r) => r.id !== id)!;
-    const wrong = runwayNameError(name, runwayName(settings.runwayNames, airport.id, other.id));
-    setError(wrong);
-    if (wrong) return;
-    change((s) => {
-      const runwayNames = { ...s.runwayNames, [runwayKey(airport.id, id)]: name };
-      if (name === id) delete runwayNames[runwayKey(airport.id, id)];
-      return { ...s, runwayNames };
-    });
-    setDraft(null);
-  };
-  return (
-    <div className="field">
-      <label className="label" htmlFor={inputId}>Real runway {id}</label>
-      <div className={`box${error ? " invalid" : ""}`}>
-        <input
-          id={inputId} type="text" maxLength={4} value={draft ?? saved} spellCheck={false} aria-invalid={error ? true : undefined}
-          onChange={(e) => { setDraft(e.target.value.toUpperCase()); setError(null); }}
-          onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} onFocus={(e) => e.target.select()}
-        />
-      </div>
-      {error && <div role="alert" className="cell-error">Not saved. {error}</div>}
-    </div>
-  );
-}
-
 export function SettingsTab({ settings, change }: { settings: Settings; change: Change }) {
   const opacityId = useId();
   return (
@@ -214,22 +179,6 @@ export function SettingsTab({ settings, change }: { settings: Settings; change: 
         <p className="note">They work only while ASTools is the active window.</p>
       </Card>
       <GameTested settings={settings} change={change} />
-      <Card title="Runway names">
-        <p className="note">Change a name if the game uses a different one. Lengths and headings stay the same.</p>
-        {AIRPORTS.map((a) => (
-          <div key={a.id} className="runway-names">
-            <div className="airport-name">{a.name}</div>
-            {a.runways.map((r) => <RunwayNameField key={r.id} airport={a} id={r.id} settings={settings} change={change} />)}
-          </div>
-        ))}
-      </Card>
-      <Card title="About the numbers">
-        <p className="note">
-          Real-aircraft figures for a game, not for real flying. A320 figures come from the FlyByWire A320neo simulator
-          calculator, ATR 72 figures from a pilot's table on the AVSIM forum. Test them in the game with an instructor.
-        </p>
-        <p className="note">ASTools version {version}</p>
-      </Card>
     </div>
   );
 }
