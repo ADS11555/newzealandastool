@@ -64,10 +64,20 @@ jobs:
       - name: Test the desktop shell
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build the installers
-        run: npm run tauri -- build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+        shell: bash
+        run: npm run tauri -- build --ci --verbose --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} 2>&1 | tee build.log
         env:
           # Lets the AppImage tools run on a machine without FUSE.
           APPIMAGE_EXTRACT_AND_RUN: "1"
+      - name: Show why the build failed
+        if: failure()
+        shell: bash
+        run: |
+          test -f build.log || exit 0
+          # Shown on the run's summary page, so nobody has to search the full log.
+          reason=$(grep -vE '^\s*(Compiling|Running|Fresh|Downloaded)' build.log | tail -n 40 | cut -c1-400)
+          reason=${reason//'%'/'%25'}; reason=${reason//$'\r'/}; reason=${reason//$'\n'/'%0A'}
+          echo "::error title=${{ matrix.name }} build failed::$reason"
       - uses: actions/upload-artifact@v7
         with:
           name: ASTools-${{ matrix.name }}
