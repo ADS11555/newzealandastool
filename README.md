@@ -51,8 +51,8 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Actions tests and builds all three systems. The release is made only if Windows and macOS succeed. A Linux
-failure does not stop the release: it is then published without the Linux files. The text of the release is in `.github/release-notes.md`.
+GitHub Actions tests and builds all three systems. Each one adds its installer to the release as
+soon as it is ready, so check that all four files are there before you announce it. The text of the release is in `.github/release-notes.md`.
 
 ## Where things are
 

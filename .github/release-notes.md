@@ -3,7 +3,7 @@ Take-off and landing calculator for pilots of New Zealand AS.
 | System | File |
 | --- | --- |
 | Windows 10 and 11, 64-bit | the `.exe` file |
-| macOS 12 or newer, Apple Silicon and Intel | the `.dmg` file |
+| macOS 12 or newer, Apple Silicon and Intel | the `.dmg` file, if listed below |
 | Linux, 64-bit | the `.AppImage` or `.deb` file, if listed below |
 
 **First opening.** ASTools is not signed with a paid certificate, so your computer shows a warning.

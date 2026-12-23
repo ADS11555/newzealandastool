@@ -1,6 +1,7 @@
 name: Build and release
 
 # Every push and pull request is built and tested. A tag such as v1.0.0 also makes a release.
+# Each system publishes by itself, so a slow or failed one never holds back the others.
 on:
   push:
     branches: [main]
@@ -15,8 +16,9 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # The Linux tools sometimes fail to build. That must not hold back Windows and macOS.
-    continue-on-error: ${{ matrix.optional || false }}
+    # Lets each system add its installer to the release as soon as it is ready.
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -34,7 +36,6 @@ jobs:
           - name: Linux
             # The oldest supported Ubuntu, so the app also runs on older systems.
             os: ubuntu-22.04
-            optional: true
             target: x86_64-unknown-linux-gnu
             bundles: appimage,deb
             files: |
@@ -61,6 +62,10 @@ jobs:
           else
             rustup target add ${{ matrix.target }}
           fi
+      - name: Check that the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -88,24 +93,13 @@ jobs:
           name: ASTools-${{ matrix.name }}
           path: ${{ matrix.files }}
           if-no-files-found: error
-
-  release:
-    name: Release
-    # Runs only when Windows and macOS were built.
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - name: Check that the tag matches the app version
-        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
-      - uses: actions/download-artifact@v8
-        with:
-          path: installers
-          merge-multiple: true
-      - name: Create the release
-        run: gh release create "$GITHUB_REF_NAME" installers/* --title "ASTools $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+      - name: Add the installer to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          # The first system to finish makes the release. The others find it already there.
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ASTools $GITHUB_REF_NAME" --notes-file .github/release-notes.md || gh release view "$GITHUB_REF_NAME" > /dev/null
+          gh release upload "$GITHUB_REF_NAME" $FILES --clobber
         env:
+          FILES: ${{ matrix.files }}
           GH_TOKEN: ${{ github.token }}
