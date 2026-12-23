@@ -15,7 +15,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    # Linux does not build yet. Remove "optional" below once it does.
+    # The Linux tools sometimes fail to build. That must not hold back Windows and macOS.
     continue-on-error: ${{ matrix.optional || false }}
     strategy:
       fail-fast: false
@@ -68,7 +68,9 @@ jobs:
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
       - name: Build the installers
         shell: bash
-        run: npm run tauri -- build --ci --verbose --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} 2>&1 | tee build.log
+        run: |
+          build() { npm run tauri -- build --ci --verbose --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} 2>&1 | tee build.log; }
+          build || { echo "First try failed. Trying once more."; sleep 20; build; }
         env:
           # Lets the AppImage tools run on a machine without FUSE.
           APPIMAGE_EXTRACT_AND_RUN: "1"
