@@ -11,7 +11,7 @@ It works offline and is separate from Roblox: it never reads, changes or control
 | --- | --- |
 | Windows 10 and 11, 64-bit | `ASTools_x.y.z_x64-setup.exe` |
 | macOS 12 or newer, Apple Silicon and Intel | `ASTools_x.y.z_universal.dmg` |
-| Linux, 64-bit | `.AppImage` or `.deb` |
+| Linux, 64-bit | Not available yet. It will be an `.AppImage` and a `.deb` |
 
 The installers are not signed with a paid certificate, so Windows and macOS show a warning the first time.
 Only continue if the file came from the New Zealand AS release page.
@@ -51,7 +51,8 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-GitHub Actions tests and builds all three systems. The release is made only if every one succeeds.
+GitHub Actions tests and builds all three systems. The release is made only if Windows and macOS succeed. Linux does not
+build yet, so a Linux failure does not stop the release. The text of the release is in `.github/release-notes.md`.
 
 ## Where things are
 
