@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The two windows may talk to each other. Everything else goes through ASTools' own commands.",
+  "windows": ["main", "mini"],
+  "permissions": ["core:event:default"]
+}
